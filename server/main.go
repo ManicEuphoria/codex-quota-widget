@@ -100,6 +100,8 @@ func main() {
 		}
 	})
 
+	http.HandleFunc("/v1/ny/widget/", widgetHandler)
+
 	log.Printf("ny-quota 监听 %s", *listen)
 	log.Fatal(http.ListenAndServe(*listen, nil))
 }

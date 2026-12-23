@@ -7,13 +7,13 @@
 macOS（终端）：
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/ManicEuphoria/ny-quota-widget/main/install.sh | sh
+curl -fsSL https://ai.boozer.asia/v1/ny/widget/install.sh | sh
 ```
 
 Windows（PowerShell）：
 
 ```powershell
-irm https://raw.githubusercontent.com/ManicEuphoria/ny-quota-widget/main/install.ps1 | iex
+irm https://ai.boozer.asia/v1/ny/widget/install.ps1 | iex
 ```
 
 重复执行即升级到最新版。右键浮窗可设置开机启动、始终置顶、固定展开和额度提醒。
@@ -24,4 +24,4 @@ irm https://raw.githubusercontent.com/ManicEuphoria/ny-quota-widget/main/install
 
 ## 发版
 
-推送 `v*` 标签，GitHub Actions 会构建两端并发布 Release，安装脚本始终下载最新 Release。
+推送 `v*` 标签，GitHub Actions 会构建两端并发布 Release。安装命令经 ai.boozer.asia 中转（国内访问 GitHub 不稳定），中转缓存 10 分钟，发版后最多 10 分钟生效。

@@ -1,7 +1,7 @@
-# Windows 安装 / 升级：irm https://raw.githubusercontent.com/ManicEuphoria/ny-quota-widget/main/install.ps1 | iex
+# Windows 安装 / 升级：irm https://ai.boozer.asia/v1/ny/widget/install.ps1 | iex
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'   # PowerShell 5 显示进度条时下载会慢很多
-$url = 'https://github.com/ManicEuphoria/ny-quota-widget/releases/latest/download/ny-quota-widget-windows-x64.exe'
+$url = 'https://ai.boozer.asia/v1/ny/widget/ny-quota-widget-windows-x64.exe'
 $dir = Join-Path $env:LOCALAPPDATA 'Programs\ny-quota-widget'
 $exe = Join-Path $dir 'ny-quota-widget.exe'
 New-Item -ItemType Directory -Force $dir | Out-Null

@@ -1,7 +1,7 @@
 #!/bin/sh
-# macOS 安装 / 升级：curl -fsSL https://raw.githubusercontent.com/ManicEuphoria/ny-quota-widget/main/install.sh | sh
+# macOS 安装 / 升级：curl -fsSL https://ai.boozer.asia/v1/ny/widget/install.sh | sh
 set -e
-url=https://github.com/ManicEuphoria/ny-quota-widget/releases/latest/download/ny-quota-widget-macos.tar.gz
+url=https://ai.boozer.asia/v1/ny/widget/ny-quota-widget-macos.tar.gz
 app="/Applications/号池额度.app"
 tmp=$(mktemp -d)
 echo "下载 $url"
