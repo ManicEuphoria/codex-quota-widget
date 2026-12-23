@@ -1,0 +1,7 @@
+{
+  "name": "ny-quota-widget",
+  "private": true,
+  "devDependencies": {
+    "@tauri-apps/cli": "^2"
+  }
+}

@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>浮窗前端预览（模拟 Tauri）</title>
+<style>
+  body { margin: 0; padding: 30px; font: 13px -apple-system, "PingFang SC", sans-serif; color: #333;
+         background: radial-gradient(70% 90% at 15% 20%, #ffd9c7 0%, transparent 60%), radial-gradient(70% 90% at 90% 80%, #c9dcff 0%, transparent 60%), linear-gradient(135deg, #f6efe9, #e8eefb); min-height: 100vh; }
+  @media (prefers-color-scheme: dark) { body { color: #ddd; background: radial-gradient(60% 80% at 80% 15%, #3b3570 0%, transparent 60%), radial-gradient(70% 90% at 10% 90%, #12445a 0%, transparent 60%), linear-gradient(135deg, #14151f, #0e1a24); } }
+  .grid { display: flex; flex-wrap: wrap; gap: 26px 30px; align-items: flex-start; }
+  .cell { display: flex; flex-direction: column; gap: 4px; }
+  iframe { border: 1px dashed rgba(127,127,127,.35); background: transparent; }
+</style>
+</head>
+<body>
+<div class="grid" id="grid"></div>
+<script>
+  const H = 3600_000, D = 24 * H, now = Date.now();
+  const usage = (used, leftMs, updatedAgoMin = 3, group = "openai-02") => ({
+    group, used_percent: used, window_minutes: 10080,
+    reset_at: new Date(now + leftMs).toISOString(), updated_at: new Date(now - updatedAgoMin * 60000).toISOString(),
+  });
+  const CASES = [
+    ["收起 · 很稳", { data: usage(6, 4 * D + 15 * H) }],
+    ["收起 · 偏快", { data: usage(59, 3 * D + 20 * H) }],
+    ["收起 · 告急", { data: usage(92, 2 * D + 2 * H) }],
+    ["收起 · 用完", { data: usage(100, 1 * D + 13 * H) }],
+    ["收起 · 离线", { data: usage(6, 4 * D + 15 * H), failAfterFirst: true }],
+    ["收起 · 没找到 key", { error: "no_key" }],
+    ["展开 · 很稳", { data: usage(6, 4 * D + 15 * H), open: true }],
+    ["展开 · 偏快", { data: usage(59, 3 * D + 20 * H), open: true }],
+    ["展开 · 告急", { data: usage(92, 2 * D + 2 * H), open: true }],
+    ["展开 · 用完", { data: usage(100, 1 * D + 13 * H), open: true }],
+    ["展开 · 离线", { data: usage(6, 4 * D + 15 * H), failAfterFirst: true, open: true }],
+  ];
+
+  function mockTauri(c, frame) {
+    let calls = 0;
+    return {
+      core: { invoke: async (cmd, args) => {
+        if (cmd === "fetch_usage") {
+          calls++;
+          if (c.error) throw c.error;
+          if (c.failAfterFirst && calls > 1) throw "network";
+          return c.data;
+        }
+        if (cmd === "drag") return "br";
+        if (cmd === "resize") { frame.width = args.width; frame.height = args.height; return "br"; }
+        if (cmd === "get_settings") return { pinned: false, always_on_top: true, autostart: false, notify: true };
+        return null;
+      } },
+      event: { listen: async () => () => {} },
+    };
+  }
+
+  (async () => {
+    const html = await (await fetch("/app/src/index.html")).text();
+    for (const [name, c] of CASES) {
+      const cell = document.createElement("div"); cell.className = "cell";
+      const frame = document.createElement("iframe");
+      frame.width = 206; frame.height = 74;
+      cell.append(name, frame); document.getElementById("grid").append(cell);
+      window["__mock_" + CASES.indexOf(c)] = null;
+      const id = "m" + Math.random().toString(36).slice(2);
+      window[id] = mockTauri(c, frame);
+      frame.srcdoc = html
+        .replace("<head>", `<head><base href="/app/src/"><script>window.__TAURI__ = parent["${id}"];<\/script>`)
+        .replace(/<meta http-equiv="Content-Security-Policy"[^>]*>/, "");
+      frame.onload = async () => {
+        const win = frame.contentWindow;
+        await new Promise((r) => setTimeout(r, 300));
+        if (c.failAfterFirst) await win.poll();
+        if (c.open) await win.setOpen(true);
+      };
+    }
+  })();
+</script>
+</body>
+</html>

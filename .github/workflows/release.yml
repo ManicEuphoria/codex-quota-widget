@@ -1,0 +1,43 @@
+# 推送 v* 标签时在 macOS 和 Windows 上构建，产物上传到同名 Release，install.sh / install.ps1 从 latest 下载
+name: release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - os: macos-latest
+          - os: windows-latest
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.os == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+      - run: npm ci
+      - name: 构建 macOS（通用二进制，ad-hoc 签名）
+        if: matrix.os == 'macos-latest'
+        run: |
+          npx tauri build --target universal-apple-darwin --bundles app
+          cd src-tauri/target/universal-apple-darwin/release/bundle/macos
+          codesign --force --deep --sign - 号池额度.app
+          tar -czf "$GITHUB_WORKSPACE/ny-quota-widget-macos.tar.gz" 号池额度.app
+      - name: 构建 Windows
+        if: matrix.os == 'windows-latest'
+        run: |
+          npx tauri build --no-bundle
+          cp src-tauri/target/release/ny-quota-widget.exe "$GITHUB_WORKSPACE/ny-quota-widget-windows-x64.exe"
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: ny-quota-widget-*

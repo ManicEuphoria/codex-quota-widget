@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' data:">
+<title>号池额度</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="w" class="t-off">
+  <div class="pill">
+    <div class="orb"><div class="liq"><div class="wv"><svg viewBox="0 0 64 5" preserveAspectRatio="none"><path fill="currentColor" d="M0 5V2.5Q4 0 8 2.5T16 2.5T24 2.5T32 2.5T40 2.5T48 2.5T56 2.5T64 2.5V5Z"/></svg></div></div></div>
+    <div>
+      <div class="num" id="p-num">—</div>
+      <div class="meta" id="p-meta">正在连接号池…</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="hd"><span>本周额度 · 宁翊号池</span><span class="chip" id="c-group">—</span></div>
+    <div class="big">
+      <div class="n" id="c-num">—</div>
+      <div class="rs"><b id="c-left">—</b><span id="c-left-label">后重置</span></div>
+    </div>
+    <div class="bar"><div class="f" id="c-fill"></div><div class="pace" id="c-pace"></div></div>
+    <div class="insight"><span class="dot" id="c-tag">—</span><span id="c-text">正在连接号池…</span></div>
+    <div class="ft"><span id="c-foot">—</span><button class="rf" id="c-refresh" title="刷新"><span>↻</span></button></div>
+  </div>
+</div>
+<script src="app.js"></script>
+</body>
+</html>

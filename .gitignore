@@ -1,0 +1,5 @@
+app/node_modules/
+app/src-tauri/target/
+server/dist/
+tasks/
+.cargo/

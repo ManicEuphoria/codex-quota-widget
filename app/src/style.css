@@ -1,0 +1,111 @@
+/* 样式照原型 v2（outputs/codex-quota-widget/prototype-v2.html）还原。
+   性能约束：常驻动画只用 transform / opacity；不用 backdrop-filter（webview 模糊不到桌面，只会白耗 GPU）。 */
+:root {
+  --sans: -apple-system, "SF Pro Text", "PingFang SC", "Segoe UI Variable", "Segoe UI", "Microsoft YaHei UI", sans-serif;
+  --mint: #22b07d;
+  --amber: #e8962a;
+  --coral: #ef4f5b;
+  --mute: #9aa0ab;
+  /* 窗口留给阴影的边距，与 app.js 的 MARGIN 一致 */
+  --m: 14px;
+
+  --g-bg: rgba(250,250,252,.96);
+  --g-bd: rgba(255,255,255,.85);
+  --g-ink: #17181c;
+  --g-ink2: rgba(23,24,28,.56);
+  --g-track: rgba(23,24,28,.08);
+  --g-shadow: 0 6px 16px rgba(20,24,40,.16), 0 1px 2px rgba(20,24,40,.08), inset 0 1px 0 rgba(255,255,255,.7);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --g-bg: rgba(30,32,42,.96);
+    --g-bd: rgba(255,255,255,.12);
+    --g-ink: #f3f4f7;
+    --g-ink2: rgba(243,244,247,.56);
+    --g-track: rgba(255,255,255,.1);
+    --g-shadow: 0 8px 18px rgba(0,0,0,.42), inset 0 1px 0 rgba(255,255,255,.08);
+  }
+  .t-ok { --c: #34d399 !important; }
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 100%; height: 100%; background: transparent; overflow: hidden; }
+body { font-family: var(--sans); -webkit-font-smoothing: antialiased; user-select: none; -webkit-user-select: none; cursor: default; }
+
+.t-ok { --c: var(--mint); } .t-warn { --c: var(--amber); } .t-low { --c: var(--coral); } .t-off { --c: var(--mute); }
+
+/* 两层共用窗口固定角，开合时只缩放、淡入淡出。 */
+#w { position: absolute; inset: var(--m); color: var(--g-ink); }
+.pill, .card {
+  position: absolute;
+  background: var(--g-bg);
+  border: 1px solid var(--g-bd);
+  box-shadow: var(--g-shadow);
+  overflow: hidden;
+  transition: opacity .2s;
+}
+#w[data-anchor$="r"] > * { right: 0; }
+#w[data-anchor^="b"] > * { bottom: 0; }
+.card {
+  opacity: 0; pointer-events: none;
+  transform-origin: left top;
+  transform: scale(var(--sx, .58), var(--sy, .2));
+  transition: transform .32s cubic-bezier(.2,.9,.25,1), opacity .2s;
+}
+#w[data-anchor="tr"] .card { transform-origin: right top; }
+#w[data-anchor="bl"] .card { transform-origin: left bottom; }
+#w[data-anchor="br"] .card { transform-origin: right bottom; }
+#w.open .pill { opacity: 0; pointer-events: none; }
+#w.open .card { opacity: 1; pointer-events: auto; transform: none; }
+
+/* ---------- 水滴 ---------- */
+.orb { position: relative; width: 30px; height: 30px; border-radius: 50%; flex: none; overflow: hidden;
+       background: color-mix(in srgb, var(--c) 12%, transparent); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--c) 55%, transparent); }
+.orb.dim { opacity: .45; }
+.liq { position: absolute; left: -20%; right: -20%; bottom: 0; height: var(--h, 0%);
+       background: linear-gradient(180deg, color-mix(in srgb, var(--c) 78%, white), var(--c));
+       transform-origin: 50% 100%; transition: transform .5s cubic-bezier(.2,1.6,.4,1), height .6s ease; }
+.liq.dragging { transition: transform .12s, height .6s ease; }
+/* 水面：一条横向重复的波形，用 translateX 循环平移（只走合成层） */
+.wv { position: absolute; left: 0; top: -4px; width: calc(100% + 16px); height: 5px; color: color-mix(in srgb, var(--c) 78%, white);
+      animation: wave 1.8s linear infinite; will-change: transform; }
+.wv svg { display: block; width: 100%; height: 100%; }
+@keyframes wave { from { transform: translateX(-16px); } to { transform: translateX(0); } }
+.orb::after { content: ""; position: absolute; left: 6px; top: 5px; width: 8px; height: 5px; border-radius: 50%; background: rgba(255,255,255,.75); transform: rotate(-30deg); }
+.orb.empty .wv { animation-play-state: paused; }
+
+/* ---------- 收起态胶囊 ---------- */
+.pill { display: flex; align-items: center; gap: 10px; width: max-content; min-width: 178px; height: 46px; padding: 0 16px 0 8px; border-radius: 23px; white-space: nowrap; }
+.pill .num { font-size: 17px; font-weight: 650; font-variant-numeric: tabular-nums; letter-spacing: -.2px; line-height: 1.1; }
+.pill .num.dim { color: var(--g-ink2); }
+.pill .num.word { font-size: 15px; }
+.pill .num small { font-size: 12px; font-weight: 500; color: var(--g-ink2); margin-left: 5px; }
+.pill .meta { font-size: 11px; color: var(--g-ink2); line-height: 1.3; }
+.pill .meta.tone { color: var(--c); font-weight: 600; }
+
+/* ---------- 展开卡片 ---------- */
+.card { width: 304px; padding: 16px 18px 14px; border-radius: 20px; }
+.card .hd { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--g-ink2); }
+.card .chip { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: var(--g-track); color: var(--g-ink2); font-variant-numeric: tabular-nums; }
+.card .big { display: flex; align-items: flex-end; justify-content: space-between; margin: 8px 0 12px; }
+.card .big .n { font-size: 44px; font-weight: 700; letter-spacing: -1.5px; line-height: .95; font-variant-numeric: tabular-nums; }
+.card .big .n small { font-size: 18px; font-weight: 600; letter-spacing: 0; margin-left: 2px; }
+.card .big .n em { font-style: normal; font-size: 13px; font-weight: 500; color: var(--g-ink2); margin-left: 6px; letter-spacing: 0; }
+.card .big .rs { text-align: right; font-size: 12px; color: var(--g-ink2); line-height: 1.45; }
+.card .big .rs b { display: block; font-size: 15px; color: var(--g-ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+.bar { position: relative; height: 10px; border-radius: 5px; background: var(--g-track); }
+.bar .f { position: absolute; left: 0; top: 0; bottom: 0; width: var(--w, 0%); border-radius: 5px; background: linear-gradient(90deg, color-mix(in srgb, var(--c) 70%, white), var(--c)); overflow: hidden; transition: width .6s ease; }
+.bar .f::after { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 40%;
+                 background: linear-gradient(100deg, transparent, rgba(255,255,255,.45) 50%, transparent);
+                 transform: translateX(-120%); animation: sheen 3.2s ease-in-out infinite paused; will-change: transform; }
+#w.open .bar .f::after { animation-play-state: running; }
+@keyframes sheen { from { transform: translateX(-120%); } to { transform: translateX(320%); } }
+.bar .pace { position: absolute; top: -4px; bottom: -4px; left: var(--p, 0%); width: 2px; margin-left: -1px; border-radius: 1px; background: var(--g-ink); opacity: .55; }
+.bar .pace::after { content: "均速"; position: absolute; top: 18px; left: 50%; transform: translateX(-50%); font-size: 10px; color: var(--g-ink2); white-space: nowrap; }
+.bar .pace[hidden] { display: none; }
+.insight { display: flex; gap: 8px; align-items: flex-start; margin-top: 24px; font-size: 12.5px; line-height: 1.5; min-height: 38px; }
+.insight .dot { flex: none; margin-top: 2px; font-size: 11px; font-weight: 700; color: var(--c); background: color-mix(in srgb, var(--c) 14%, transparent); padding: 1px 7px; border-radius: 999px; }
+.card .ft { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--g-track); font-size: 11.5px; color: var(--g-ink2); }
+.card .ft .rf { width: 24px; height: 24px; border-radius: 8px; display: grid; place-items: center; background: var(--g-track); color: var(--g-ink); font-size: 13px; border: 0; font-family: inherit; cursor: pointer; }
+.card .ft .rf.spin span { display: inline-block; animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
