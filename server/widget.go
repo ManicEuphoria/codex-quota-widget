@@ -1,4 +1,5 @@
-// 浮窗安装包中转：国内访问 GitHub 时通时断，由海外的 sv-win 从 GitHub 拉最新版，再经 ai.boozer.asia 发出。
+// 浮窗安装包中转：国内访问 GitHub 时通时断，由海外服务器从 GitHub 拉最新版再发出。
+// 安装脚本里的 __BASE_URL__ 换成请求的域名，仓库里不写死中转地址。
 package main
 
 import (
@@ -11,12 +12,12 @@ import (
 	"time"
 )
 
-const widgetRepo = "https://github.com/ManicEuphoria/ny-quota-widget"
+const widgetRepo = "https://github.com/ManicEuphoria/codex-quota-widget"
 
 // 只中转这几个文件；安装脚本取 main 分支，程序取最新 Release
 var widgetFiles = map[string]string{
-	"install.ps1":                     "https://raw.githubusercontent.com/ManicEuphoria/ny-quota-widget/main/install.ps1",
-	"install.sh":                      "https://raw.githubusercontent.com/ManicEuphoria/ny-quota-widget/main/install.sh",
+	"install.ps1":                     "https://raw.githubusercontent.com/ManicEuphoria/codex-quota-widget/main/install.ps1",
+	"install.sh":                      "https://raw.githubusercontent.com/ManicEuphoria/codex-quota-widget/main/install.sh",
 	"ny-quota-widget-windows-x64.exe": widgetRepo + "/releases/latest/download/ny-quota-widget-windows-x64.exe",
 	"ny-quota-widget-macos.tar.gz":    widgetRepo + "/releases/latest/download/ny-quota-widget-macos.tar.gz",
 }
@@ -50,6 +51,7 @@ func widgetHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	if strings.HasSuffix(name, ".ps1") || strings.HasSuffix(name, ".sh") {
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+		body = []byte(strings.ReplaceAll(string(body), "__BASE_URL__", "https://"+r.Host))
 	} else {
 		w.Header().Set("Content-Type", "application/octet-stream")
 	}

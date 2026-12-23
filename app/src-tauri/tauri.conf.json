@@ -1,7 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "号池额度",
-  "identifier": "asia.boozer.nyquota",
+  "identifier": "com.codex-quota-widget.app",
   "build": {
     "frontendDist": "../src"
   },

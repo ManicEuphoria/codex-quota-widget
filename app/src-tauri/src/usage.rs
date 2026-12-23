@@ -31,13 +31,7 @@ fn credentials() -> Option<(String, String)> {
     let home = env::var_os("NYQ_CODEX_HOME")
         .or_else(|| env::var_os("CODEX_HOME"))
         .map(PathBuf::from)
-        .or_else(|| {
-            // 同一台机器还装了别家 Codex 配置时，宁翊号池的配置放在 ~/.codex-ningyi；
-            // 从桌面启动的应用拿不到 shell 里的 CODEX_HOME，所以这里按目录约定找
-            let dir = env::home_dir()?;
-            let ningyi = dir.join(".codex-ningyi");
-            Some(if ningyi.is_dir() { ningyi } else { dir.join(".codex") })
-        })?;
+        .or_else(|| Some(env::home_dir()?.join(".codex")))?;
 
     let config = fs::read_to_string(home.join("config.toml"))
         .ok()
@@ -105,7 +99,7 @@ fn env_key_wins_over_placeholder_in_auth_json() {
     fs::create_dir_all(&home).unwrap();
     fs::write(
         home.join("config.toml"),
-        "model_provider = \"ningyi\"\n[model_providers.ningyi]\nbase_url = \"https://ai.boozer.asia/v1\"\nenv_key = \"NYQ_TEST_KEY\"\n",
+        "model_provider = \"pool\"\n[model_providers.pool]\nbase_url = \"https://example.org/v1\"\nenv_key = \"NYQ_TEST_KEY\"\n",
     )
     .unwrap();
     fs::write(home.join("auth.json"), r#"{"auth_mode":"apikey","OPENAI_API_KEY":"sk-test"}"#).unwrap();

@@ -1,7 +1,8 @@
 #!/bin/sh
-# macOS 安装 / 升级：curl -fsSL https://ai.boozer.asia/v1/ny/widget/install.sh | sh
+# macOS 安装 / 升级：curl -fsSL https://<中转域名>/v1/ny/widget/install.sh | sh
+# __BASE_URL__ 由中转在下发时替换成自己的域名
 set -e
-url=https://ai.boozer.asia/v1/ny/widget/ny-quota-widget-macos.tar.gz
+url=__BASE_URL__/v1/ny/widget/ny-quota-widget-macos.tar.gz
 app="/Applications/号池额度.app"
 tmp=$(mktemp -d)
 echo "下载 $url"

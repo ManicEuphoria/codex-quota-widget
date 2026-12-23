@@ -1,7 +1,8 @@
-# Windows 安装 / 升级：irm https://ai.boozer.asia/v1/ny/widget/install.ps1 | iex
+# Windows 安装 / 升级：irm https://<中转域名>/v1/ny/widget/install.ps1 | iex
+# __BASE_URL__ 由中转在下发时替换成自己的域名
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'   # PowerShell 5 显示进度条时下载会慢很多
-$url = 'https://ai.boozer.asia/v1/ny/widget/ny-quota-widget-windows-x64.exe'
+$url = '__BASE_URL__/v1/ny/widget/ny-quota-widget-windows-x64.exe'
 $dir = Join-Path $env:LOCALAPPDATA 'Programs\ny-quota-widget'
 $exe = Join-Path $dir 'ny-quota-widget.exe'
 New-Item -ItemType Directory -Force $dir | Out-Null
