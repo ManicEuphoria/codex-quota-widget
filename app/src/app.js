@@ -173,7 +173,7 @@ async function resizeWindow(anchor = w.dataset.anchor) {
   w.dataset.anchor = await invoke("resize", { width, height, anchor, card: cardSize });
 }
 
-// 展开前一次撑大窗口，收回时等过渡结束再裁掉透明区域。
+// 展开前放开可见区域，收回时等过渡结束再裁掉透明区域。
 async function setOpen(open) {
   if (state.want === open) return;
   state.want = open;
@@ -215,8 +215,12 @@ if (mac) {
     if (!press && !state.pinned && state.hover === "outside") setOpen(false);
   });
 } else {
-  const checkHover = (e) => hover(true, e.clientX >= MARGIN && e.clientX < innerWidth - MARGIN &&
-    e.clientY >= MARGIN && e.clientY < innerHeight - MARGIN);
+  // 进出由系统窗口区域决定。client 坐标仍相对完整 WebView，形态的偏移相对 #w。
+  const checkHover = (e) => {
+    const shape = state.open ? card : pill;
+    const x = e.clientX - MARGIN - shape.offsetLeft, y = e.clientY - MARGIN - shape.offsetTop;
+    hover(true, x >= 0 && x < shape.offsetWidth && y >= 0 && y < shape.offsetHeight);
+  };
   root.addEventListener("mouseenter", checkHover);
   root.addEventListener("mousemove", checkHover);
   root.addEventListener("mouseleave", () => hover(false, false));
@@ -228,9 +232,12 @@ w.addEventListener("pointerdown", (e) => {
   if (e.button !== 0 || e.target.closest(".rf")) return;
   clearTimeout(hoverTimer);
   root.setPointerCapture(e.pointerId);
-  // 胶囊窗口可能只显示 WebView 的一角，抓取点相对可见窗口计算。
+  // 拖动的是整个原生窗口。只有 macOS 的窗口原点与 WebView 原点不同。
   const shape = state.open ? card : pill;
-  press = { x: e.screenX, y: e.screenY, left: e.clientX - shape.offsetLeft, top: e.clientY - shape.offsetTop };
+  press = {
+    x: e.screenX, y: e.screenY,
+    left: e.clientX - (mac ? shape.offsetLeft : 0), top: e.clientY - (mac ? shape.offsetTop : 0),
+  };
 });
 function move(e) {
   if (!press) return;

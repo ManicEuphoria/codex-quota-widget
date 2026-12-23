@@ -85,6 +85,72 @@ pub fn restore(window: &WebviewWindow, saved: Option<Point>) -> tauri::Result<Po
     window.outer_position()
 }
 
+// 选角和存盘都按可见区域计算。Windows 首次布局前尚未设置窗口区域。
+fn visible_bounds(window: &WebviewWindow) -> tauri::Result<(Point, Size)> {
+    let pos = window.outer_position()?;
+    #[cfg(windows)]
+    {
+        use windows::Win32::Graphics::Gdi::{GetWindowRgnBox, RGN_ERROR};
+        let mut rect = windows::Win32::Foundation::RECT::default();
+        if unsafe { GetWindowRgnBox(window.hwnd()?, &mut rect) } != RGN_ERROR {
+            return Ok((
+                Point::new(pos.x + rect.left, pos.y + rect.top),
+                Size::new(
+                    (rect.right - rect.left) as u32,
+                    (rect.bottom - rect.top) as u32,
+                ),
+            ));
+        }
+    }
+    Ok((pos, window.outer_size()?))
+}
+
+#[cfg(windows)]
+fn clip_window(
+    window: &WebviewWindow,
+    pos: Point,
+    size: Size,
+    card: Size,
+    anchor: &str,
+) -> tauri::Result<()> {
+    use windows::Win32::{
+        Graphics::Gdi::{CreateRectRgn, DeleteObject, SetWindowRgn},
+        UI::WindowsAndMessaging::{SetWindowPos, SWP_NOACTIVATE, SWP_NOZORDER},
+    };
+
+    // 开合前后卡片原点相同，只切换可见和可点击区域，避免 WM_SIZE 触发 WebView2 重排。
+    let origin = place(pos, size, card, anchor);
+    let hwnd = window.hwnd()?;
+    if window.outer_size()? != card || window.outer_position()? != origin {
+        unsafe {
+            SetWindowPos(
+                hwnd,
+                None,
+                origin.x,
+                origin.y,
+                card.width as i32,
+                card.height as i32,
+                SWP_NOACTIVATE | SWP_NOZORDER,
+            )
+        }
+        .map_err(std::io::Error::from)?;
+    }
+
+    let (x, y) = (pos.x - origin.x, pos.y - origin.y);
+    unsafe {
+        let region = CreateRectRgn(x, y, x + size.width as i32, y + size.height as i32);
+        if region.is_invalid() {
+            return Err(std::io::Error::other("CreateRectRgn 失败").into());
+        }
+        // 仅成功时系统接管区域句柄。
+        if SetWindowRgn(hwnd, Some(region), true) == 0 {
+            let _ = DeleteObject(region.into());
+            return Err(std::io::Error::other("SetWindowRgn 失败").into());
+        }
+    }
+    Ok(())
+}
+
 #[tauri::command]
 pub fn resize(
     window: WebviewWindow,
@@ -93,8 +159,7 @@ pub fn resize(
     anchor: Option<String>,
     card: LogicalSize<f64>,
 ) -> tauri::Result<String> {
-    let pos = window.outer_position()?;
-    let old = window.outer_size()?;
+    let (pos, old) = visible_bounds(&window)?;
     let scale = window.scale_factor()?;
     let new = LogicalSize::new(width, height).to_physical(scale);
     let (next, anchor) = if let Some(anchor) = anchor {
@@ -135,10 +200,11 @@ pub fn resize(
             native.setFrame_display(frame, true);
         })?;
     }
-    #[cfg(not(target_os = "macos"))]
-    let _ = card; // 只有 macOS 需要按卡片尺寸固定 WebView
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(windows)]
+    clip_window(&window, next, new, card.to_physical(scale), &anchor)?;
+    #[cfg(not(any(target_os = "macos", windows)))]
     if old != new || pos != next {
+        let _ = card;
         window.set_size(new)?;
         window.set_position(next)?;
     }
@@ -161,8 +227,7 @@ pub fn drag(
     let Some(monitor) = window.current_monitor()? else {
         return Ok(None);
     };
-    let pos = window.outer_position()?;
-    let size = window.outer_size()?;
+    let (pos, size) = visible_bounds(&window)?;
     let anchor = Area::new(&monitor).anchor(pos, size);
     let position = place(pos, size, pill.to_physical(monitor.scale_factor()), anchor);
     window.state::<Store>().update(|saved| saved.position = position)?;

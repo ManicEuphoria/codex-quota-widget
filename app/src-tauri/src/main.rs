@@ -139,6 +139,10 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         autostart: false,
         notify: true,
     });
+    // 首次运行（还没有设置文件）默认开机启动；之后以用户在菜单里的选择为准
+    if saved.is_none() {
+        let _ = app.autolaunch().enable();
+    }
     settings.autostart = app.autolaunch().is_enabled().unwrap_or(false);
     let position = placement::restore(&window, saved.map(|s| s.position))?;
     window.set_always_on_top(settings.always_on_top)?;

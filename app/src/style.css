@@ -14,7 +14,7 @@
   --g-ink: #17181c;
   --g-ink2: rgba(23,24,28,.56);
   --g-track: rgba(23,24,28,.08);
-  --g-shadow: 0 6px 16px rgba(20,24,40,.16), 0 1px 2px rgba(20,24,40,.08), inset 0 1px 0 rgba(255,255,255,.7);
+  --g-shadow: 0 4px 10px rgba(20,24,40,.16), 0 1px 2px rgba(20,24,40,.08), inset 0 1px 0 rgba(255,255,255,.7);
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -23,7 +23,7 @@
     --g-ink: #f3f4f7;
     --g-ink2: rgba(243,244,247,.56);
     --g-track: rgba(255,255,255,.1);
-    --g-shadow: 0 8px 18px rgba(0,0,0,.42), inset 0 1px 0 rgba(255,255,255,.08);
+    --g-shadow: 0 4px 10px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.08);
   }
   .t-ok { --c: #34d399 !important; }
 }
