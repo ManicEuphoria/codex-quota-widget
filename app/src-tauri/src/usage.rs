@@ -50,11 +50,14 @@ fn credentials() -> Option<(String, String)> {
         .ok()
         .or_else(|| endpoint(provider?.get("base_url")?.as_str()?))?;
 
-    let key = fs::read(home.join("auth.json"))
-        .ok()
-        .and_then(|bytes| serde_json::from_slice::<serde_json::Value>(&bytes).ok())
-        .and_then(|auth| non_empty(auth.get("OPENAI_API_KEY")?.as_str()?))
-        .or_else(|| non_empty(&env::var(provider?.get("env_key")?.as_str()?).ok()?))?;
+    // 和 Codex 一致：provider 配了 env_key 就用该环境变量，此时 auth.json 里可能只是占位 key（如 sk-test）
+    let key = provider
+        .and_then(|provider| non_empty(&env::var(provider.get("env_key")?.as_str()?).ok()?))
+        .or_else(|| {
+            let bytes = fs::read(home.join("auth.json")).ok()?;
+            let auth = serde_json::from_slice::<serde_json::Value>(&bytes).ok()?;
+            non_empty(auth.get("OPENAI_API_KEY")?.as_str()?)
+        })?;
     Some((url, key))
 }
 
@@ -93,4 +96,24 @@ fn endpoint_uses_only_provider_origin() {
         Some("https://example.org:8443/v1/ny/codex-usage")
     );
     assert!(endpoint("invalid").is_none());
+}
+
+#[test]
+fn env_key_wins_over_placeholder_in_auth_json() {
+    // 复现：auth.json 填占位 key 让桌面版不弹登录，真 key 在 provider 的 env_key 里
+    let home = env::temp_dir().join(format!("nyq-test-{}", std::process::id()));
+    fs::create_dir_all(&home).unwrap();
+    fs::write(
+        home.join("config.toml"),
+        "model_provider = \"ningyi\"\n[model_providers.ningyi]\nbase_url = \"https://ai.boozer.asia/v1\"\nenv_key = \"NYQ_TEST_KEY\"\n",
+    )
+    .unwrap();
+    fs::write(home.join("auth.json"), r#"{"auth_mode":"apikey","OPENAI_API_KEY":"sk-test"}"#).unwrap();
+    env::set_var("NYQ_CODEX_HOME", &home);
+    env::set_var("NYQ_TEST_KEY", "sk-real");
+    assert_eq!(credentials().map(|(_, key)| key).as_deref(), Some("sk-real"));
+    env::remove_var("NYQ_TEST_KEY");
+    assert_eq!(credentials().map(|(_, key)| key).as_deref(), Some("sk-test"));
+    env::remove_var("NYQ_CODEX_HOME");
+    fs::remove_dir_all(&home).unwrap();
 }

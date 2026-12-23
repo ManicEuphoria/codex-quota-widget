@@ -20,7 +20,7 @@ irm https://ai.boozer.asia/v1/ny/widget/install.ps1 | iex
 
 ## 读取哪个 key
 
-按顺序找 Codex 配置目录：`NYQ_CODEX_HOME`、`CODEX_HOME`、`~/.codex-ningyi`（存在时）、`~/.codex`。从 `config.toml` 当前 `model_provider` 的 `base_url` 得到号池地址，key 取 `auth.json` 的 `OPENAI_API_KEY`，没有时取该 provider `env_key` 指定的环境变量。
+按顺序找 Codex 配置目录：`NYQ_CODEX_HOME`、`CODEX_HOME`、`~/.codex-ningyi`（存在时）、`~/.codex`。从 `config.toml` 当前 `model_provider` 的 `base_url` 得到号池地址，key 与 Codex 一致：provider 配了 `env_key` 时取该环境变量，否则取 `auth.json` 的 `OPENAI_API_KEY`。
 
 ## 发版
 
