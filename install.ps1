@@ -1,5 +1,5 @@
 # Windows 安装 / 升级：irm https://<中转域名>/v1/ny/widget/install.ps1 | iex
-# __BASE_URL__ 由中转在下发时替换成自己的域名
+# 下载地址的域名占位符由中转在下发时替换
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'   # PowerShell 5 显示进度条时下载会慢很多
 $url = '__BASE_URL__/v1/ny/widget/ny-quota-widget-windows-x64.exe'
